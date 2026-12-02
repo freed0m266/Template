@@ -1,5 +1,7 @@
 # Template
 
+@~/.claude/indie-apps.md
+
 <!-- template-description -->
 iOS app template with a modular SwiftUI architecture, managed with Tuist. Clone it, run `./setup.sh
 <ProjectName>`, and you have a signed-and-generatable modular app skeleton to build a real product on.
@@ -31,6 +33,10 @@ Everything here is inherited verbatim by every project generated from it, so pro
 `setup.sh` prints every surviving mention of "template" at the end of a bootstrap, so a missed one
 shows up while there is still someone watching.
 
+Tasks `02` and up in `tasks/` maintain the template itself: `finalize_docs.sh` deletes them during the
+bootstrap and keeps only `01-example-task.md`, so their rows in `tasks/README.md` belong in a
+`template-only` block.
+
 Both bootstrap scripts read `ROOT_DIR` from their own location, and `setup.sh` moves them to the repo
 root before running them — that is why they operate on the whole project and not on `scripts/`.
 Their `find` uses `-type f`, so a symlinked `AGENTS.md` is skipped rather than replaced by a regular
@@ -43,6 +49,8 @@ Everything else is read on demand. Each trigger below is an observable event, no
 
 | Trigger | Read |
 | --- | --- |
+| Naming a new domain type, property, or concept | `CONTEXT.md` — the glossary, including terms deliberately avoided; the `grill-with-docs` skill creates it |
+| Deciding whether a capability belongs in the product, or writing a new `tasks/` file | `VISION.md` — goals, non-goals, deferred risks; the Claude-side `make-vision` skill creates it |
 | About to deviate from a rule below, or a rule here looks arbitrary | [docs/adr/](docs/adr/) — the *why* behind non-obvious decisions |
 | The user names a task number without invoking `/task` | `tasks/<NN>-*.md` — Scope and Mimo scope are binding |
 
@@ -79,6 +87,19 @@ Without that prefix, `tuist generate` bakes `.test` identifiers into the workspa
 it is a TEST build. The environment resolves at generate time, not at `xcodebuild` time. See
 [ADR 0001](docs/adr/0001-tuist-environments-default-testing.md).
 
+**After creating any new `.swift` file, run `tuist generate` before building or testing.** Target
+sources are globs expanded at generation time, so a brand-new file is not in the project until you
+regenerate — and `xcodebuild test` then **passes while silently skipping it**. A new test "going green"
+can mean it never compiled. The tell is a linked target failing with `cannot find 'X' in scope` while
+the framework's own tests pass.
+
+**Never name a module after an Apple framework — private ones included.** Check the simulator runtime's
+`System/Library/Frameworks` and `System/Library/PrivateFrameworks` first. Xcode starts previews (and
+Run) with `DYLD_FRAMEWORK_PATH` on the build products, so dyld hands a same-named framework of ours to
+system code that asks for its own: iOS 27's private `Settings.framework` crashed every SwiftUI preview
+that way (`Expected @rpath/Settings.framework/Settings to be a pseudodylib`). A settings screen's module
+is therefore `SettingsHub`, while the screen itself stays *Settings*.
+
 Build the app:
 
 ```bash
@@ -90,8 +111,11 @@ link the SPM package projects (SwiftyBeaver, SnapshotTesting), so a `-project` r
 `Unable to find module dependency`:
 
 ```bash
-xcodebuild test -workspace Template.xcworkspace -scheme <Feature>_Tests -destination 'platform=iOS Simulator,name=<available iPhone>'
+xcodebuild test -workspace Template.xcworkspace -scheme <Feature>_Tests -destination 'platform=iOS Simulator,name=<available iPhone>' -collect-test-diagnostics never
 ```
+
+Always pass `-collect-test-diagnostics never` to CLI test runs. Without it, every failing run makes
+`xcodebuild` wait on simulator diagnostics for 20+ minutes after the tests themselves finish.
 
 SwiftLint runs through a build phase via Mint. Keep code lint-clean instead of bypassing it.
 

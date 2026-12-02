@@ -1,6 +1,6 @@
 # 02 — Bootstrap, hygiena a obecná pravidla v CLAUDE.md
 
-**Status:** Todo
+**Status:** Done — 2026-12-02
 
 **Priorita:** Template update · **Úsilí:** S · **Dopad:** Medium
 
