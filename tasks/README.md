@@ -77,3 +77,13 @@ load-bearing: `scripts/generate_dashboard.py` parses them to build the board. Ke
 ## Current tasks
 
 1. [01 — Example task](01-example-task.md)
+<!-- template-only:start -->
+2. [02 — Bootstrap, hygiena a obecná pravidla v CLAUDE.md](02-bootstrap-hygiene-and-guide-rules.md)
+3. [03 — Feature flagy v době generování](03-feature-flags.md)
+4. [04 — Testovací infrastruktura a snapshoty na kanonických simulátorech](04-test-infrastructure-and-snapshots.md)
+5. [05 — Navigace, toast a podoba featury](05-navigation-toast-and-feature-shape.md) — po 04
+6. [06 — AppError a chyby jako alerty](06-app-error-and-alerts.md) — po 05
+7. [07 — Kostra pro vydání: metadata, asc-config, privacy manifest](07-release-skeleton.md)
+8. [08 — Anonymní analytika přes TelemetryDeck](08-analytics.md) — po 04 a 07
+9. [09 — Nastavení a debug menu](09-settings-and-debug-menu.md) — po 03, 05 a 06
+<!-- template-only:end -->
