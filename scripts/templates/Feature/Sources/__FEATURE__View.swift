@@ -7,9 +7,12 @@
 //
 
 import SwiftUI
+import TemplateResources
 import TemplateUI
 
 public struct __FEATURE__View<ViewModel: __FEATURE__ViewModeling>: View {
+	typealias Texts = L10n.__FEATURE__
+
 	@State private var viewModel: ViewModel
 
 	public init(viewModel: ViewModel) {
@@ -17,7 +20,7 @@ public struct __FEATURE__View<ViewModel: __FEATURE__ViewModeling>: View {
 	}
 
 	public var body: some View {
-		Text("__FEATURE__")
+		Text(Texts.title)
 	}
 }
 

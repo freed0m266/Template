@@ -8,9 +8,12 @@
 
 #if DEBUG
 import Observation
+import TemplateCore
 
 @MainActor
 @Observable
 final class __FEATURE__ViewModelMock: __FEATURE__ViewModeling {
+	/// A router of its own, so whatever a preview or a test navigates to stays with this mock.
+	let router = AppRouter()
 }
 #endif

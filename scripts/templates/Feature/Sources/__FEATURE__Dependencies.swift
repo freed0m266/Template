@@ -9,10 +9,13 @@
 import TemplateCore
 
 public struct __FEATURE__Dependencies {
+	let router: AppRouter
 }
 
 extension AppDependency {
 	var __feature__: __FEATURE__Dependencies {
-		.init()
+		.init(
+			router: router
+		)
 	}
 }

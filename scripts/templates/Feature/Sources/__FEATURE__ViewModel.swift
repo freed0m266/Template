@@ -10,7 +10,7 @@ import Observation
 import TemplateCore
 
 @MainActor
-public protocol __FEATURE__ViewModeling: Observable {
+public protocol __FEATURE__ViewModeling: Navigating {
 }
 
 @MainActor
@@ -20,6 +20,7 @@ public func __feature__VM() -> some __FEATURE__ViewModeling {
 
 @Observable
 final class __FEATURE__ViewModel: BaseViewModel, __FEATURE__ViewModeling {
+	var router: AppRouter { dependencies.router }
 
 	private let dependencies: __FEATURE__Dependencies
 
