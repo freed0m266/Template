@@ -181,6 +181,26 @@ Scaffold a new feature with `./scripts/new_feature.sh FeatureName` — it copies
 
 Route user-facing host-app text through `L10n` rather than inline string literals.
 
+## Feature flags
+
+- A feature that is built but not ready for production hides behind a **compile-time feature flag**: a case
+  of `FeatureFlag` (`Tuist/ProjectDescriptionHelpers/Environment/FeatureFlag.swift`), switched on per
+  environment in `AppSetup.activeFeatureFlags`, and baked in at `tuist generate` as the Swift compilation
+  condition its `compilationCondition` names. Code gates on that condition (`#if NOTIFICATIONS`). Never on a
+  runtime switch or a remote config, and never on `#if TEST` standing in for a flag.
+- `FeatureFlag` has no raw type and must compile with zero cases — no flags is the normal state. A new flag
+  adds its case and spells its upper-case condition in `compilationCondition`'s switch.
+- TEST carries every flag, production only what ships. Like the environment itself, changing a build's
+  flags means regenerating.
+- **Gate entry points, not code**: the section or button that shows the feature, the `start()` that sets it
+  going. Domain code, its tests, and its mocks stay unconditional, so they keep compiling and passing in both
+  environments, and a test never needs a flag's `#if`.
+- Tests and snapshots run in TEST, where every flag is on. A change behind a flag is therefore checked once
+  more with `TUIST_ENVIRONMENT=Production tuist generate` and a build, and the workspace regenerated back to
+  Testing afterwards.
+- A flag is temporary. When its feature ships, the case and every `#if` naming it are deleted in the same
+  change.
+
 ## Tests and snapshots
 
 - Pure logic change → add or update the target's unit tests. UI change → add or update the matching

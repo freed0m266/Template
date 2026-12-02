@@ -50,6 +50,17 @@ public struct AppSetup: Sendable {
 		}
 	}
 
+	/// The one place that decides which feature flags a build carries. TEST gets every flag, so unfinished work
+	/// stays in daily use; production gets only what is ready to ship.
+	public var activeFeatureFlags: [FeatureFlag] {
+		switch environment {
+		case .testing:
+			FeatureFlag.allCases
+		case .production:
+			[]
+		}
+	}
+
 	public var teamID: TeamID { .placeholder }
 
 	public var codeSigning: CodeSigning {
@@ -78,9 +89,9 @@ public struct AppSetup: Sendable {
 	}
 
 	/// Project-level settings applied to both configurations: signing (relocated out of
-	/// `Project.swift`'s `base`) plus the environment's Swift compilation conditions. Tuist's
-	/// recommended per-target defaults re-add `$(inherited) DEBUG`, so every target ends up with both
-	/// the environment condition (`TEST`/`PROD`) *and* `DEBUG`/`RELEASE`.
+	/// `Project.swift`'s `base`) plus the environment's Swift compilation conditions and its active
+	/// feature flags. Tuist's recommended per-target defaults re-add `$(inherited) DEBUG`, so every
+	/// target ends up with the environment condition (`TEST`/`PROD`), its flags, *and* `DEBUG`/`RELEASE`.
 	private var settings: SettingsDictionary {
 		codeSigning.settingsDictionary
 			.merging([
@@ -88,7 +99,9 @@ public struct AppSetup: Sendable {
 				"DEBUG_INFORMATION_FORMAT": "dwarf-with-dsym",
 				"CODE_SIGN_ALLOW_ENTITLEMENTS_MODIFICATION": "YES",
 			]) { _, new in new }
-			.swiftActiveCompilationConditions(environment.swiftConditions)
+			.swiftActiveCompilationConditions(
+				environment.swiftConditions + activeFeatureFlags.map(\.compilationCondition)
+			)
 	}
 }
 

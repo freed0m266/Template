@@ -1,6 +1,6 @@
 # 03 — Feature flagy v době generování
 
-**Status:** Todo
+**Status:** Done — 2026-12-02
 
 **Priorita:** Template update · **Úsilí:** S · **Dopad:** Medium
 
