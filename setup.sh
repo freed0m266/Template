@@ -76,9 +76,16 @@ mv scripts/finalize_docs.sh ./finalize_docs.sh
 echo "==> Renaming Template -> $NEW_NAME..."
 ./rename_project.sh "$NEW_NAME"
 
-# rename_project.sh renamed the project root itself. Our cwd path string is now stale —
-# the file descriptor still resolves, but explicit `cd` to the new path keeps relative
-# commands sane for the rest of the script.
+# rename_project.sh renames the project root only when its name contains `Template`. A clone
+# into any other directory (`git clone … template` gives a lowercase one) keeps its name, so
+# move it to <ProjectName> here — every later step and the printed next steps expect that path.
+if [[ ! -d "$NEW_PROJECT_DIR" ]]; then
+	mv "$SCRIPT_DIR" "$NEW_PROJECT_DIR"
+	echo "moved root: $SCRIPT_DIR -> $NEW_PROJECT_DIR"
+fi
+
+# Our cwd path string is now stale — the file descriptor still resolves, but explicit `cd` to
+# the new path keeps relative commands sane for the rest of the script.
 cd "$NEW_PROJECT_DIR"
 
 # The rename deliberately leaves the English word "template" alone, so the docs still carry
@@ -161,8 +168,13 @@ rm -- "$NEW_PROJECT_DIR/setup.sh"
 # while there is still a human watching.
 echo
 echo "==> Remaining mentions of \"template\"..."
+# Same ignored directories as the rename and finalize passes: `tuist install` has just filled
+# Tuist/.build with package checkouts whose own docs mention "template".
 LEFTOVERS="$(grep -rnE '(^|[^A-Za-z0-9_-])[Tt]emplate([^A-Za-z0-9_-]|$)' \
-	--include='*.md' --include='*.swift' . 2>/dev/null || true)"
+	--include='*.md' --include='*.swift' \
+	--exclude-dir=.git --exclude-dir=.build --exclude-dir=.swiftpm --exclude-dir=.tuist \
+	--exclude-dir=Derived --exclude-dir=Products --exclude-dir=Frameworks \
+	. 2>/dev/null || true)"
 if [[ -z "$LEFTOVERS" ]]; then
 	echo "    none."
 else
