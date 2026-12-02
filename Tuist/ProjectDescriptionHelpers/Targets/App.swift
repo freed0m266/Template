@@ -1,6 +1,9 @@
 import ProjectDescription
 
-private let targetName = "Template"
+/// The app target, its product and its executable share this name. Test targets reach the app through it (they run
+/// hosted in it, see `SettingsDictionary.snapshotTestHost`), never through `app` itself: `app` depends on every
+/// feature, so a feature naming `app` would initialize in a cycle.
+let appTargetName = "Template"
 private let setup = AppSetup.current
 
 /// Reverse-DNS prefix for framework and test target bundle IDs. Environment-agnostic on purpose:
@@ -9,7 +12,7 @@ private let setup = AppSetup.current
 let appBundleId = setup.moduleBundleIDPrefix
 
 public let app: Target = .target(
-	name: targetName,
+	name: appTargetName,
 	destinations: [.iPhone],
 	product: .app,
 	bundleId: setup.bundleID,
@@ -23,8 +26,8 @@ public let app: Target = .target(
 			"UISceneConfigurations": .dictionary([:]),
 		],
 	]),
-	sources: ["\(targetName)/Sources/**"],
-	resources: ["\(targetName)/Resources/**"],
+	sources: ["\(appTargetName)/Sources/**"],
+	resources: ["\(appTargetName)/Resources/**"],
 	scripts: [
 		.swiftlint,
 		.setVersions

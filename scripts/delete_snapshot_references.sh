@@ -12,7 +12,8 @@ usage() {
     cat <<USAGE
 Usage: $0 [--dry-run] [--keep-dirs]
 
-Deletes all snapshot reference PNG files under __Snapshots__ directories.
+Deletes all snapshot reference PNG files under __Snapshots__ directories. Leaves out
+build output.
 
 Options:
   -n, --dry-run   Print files that would be deleted without deleting them.
@@ -53,6 +54,7 @@ find "$REPO_ROOT" \
         -o -path "$REPO_ROOT/Tuist/.build" \
         -o -path "$REPO_ROOT/Template.xcodeproj" \
         -o -path "$REPO_ROOT/Template.xcworkspace" \
+        -o -path "$REPO_ROOT/build" \
     \) -prune \
     -o -type f -path "*/__Snapshots__/*.png" -print \
     | sort > "$snapshot_files"
@@ -87,6 +89,7 @@ if [[ "$keep_dirs" == false ]]; then
                 -o -path "$REPO_ROOT/Tuist/.build" \
                 -o -path "$REPO_ROOT/Template.xcodeproj" \
                 -o -path "$REPO_ROOT/Template.xcworkspace" \
+                -o -path "$REPO_ROOT/build" \
             \) -prune \
             -o -type d \( -name "__Snapshots__" -o -path "*/__Snapshots__/*" \) -print \
             | sort -r

@@ -1,6 +1,6 @@
 # 04 — Testovací infrastruktura a snapshoty na kanonických simulátorech
 
-**Status:** Todo
+**Status:** Done — 2026-12-02
 
 **Priorita:** Template update · **Úsilí:** L · **Dopad:** High
 

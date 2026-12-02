@@ -12,8 +12,7 @@ import TemplateTesting
 
 @MainActor
 final class __FEATURE__Snapshots: XCTestCase {
-	func testPreviews() {
-		let view = __FEATURE__View(viewModel: __FEATURE__ViewModelMock()).inPreview()
-		AssertSnapshot(view)
+	func testDefault() {
+		AssertSnapshot(__FEATURE__View(viewModel: __FEATURE__ViewModelMock()).inPreview())
 	}
 }

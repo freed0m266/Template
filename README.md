@@ -85,7 +85,8 @@ Directory contents inside a module change often; `ls` is the source of truth, no
 
 Scripts: `new_feature.sh` (scaffold a `Features/<Name>/` from the feature template),
 `generate_dashboard.py` (Kanban board of the task files), `clean_worktrees.sh` (remove stale Claude Code
-worktrees), `delete_snapshot_references.sh` (delete snapshot reference PNGs to force a re-record).
+worktrees), `snapshots.sh` (run or record the snapshot tests on the canonical simulators),
+`delete_snapshot_references.sh` (delete snapshot reference PNGs to force a re-record).
 
 ## Architecture
 

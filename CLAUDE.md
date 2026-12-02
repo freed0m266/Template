@@ -108,10 +108,11 @@ xcodebuild -workspace Template.xcworkspace -scheme Template -destination 'generi
 
 Run focused test schemes through the **workspace**, not the project — the `.xcodeproj` alone does not
 link the SPM package projects (SwiftyBeaver, SnapshotTesting), so a `-project` run fails with
-`Unable to find module dependency`:
+`Unable to find module dependency`. Run them on the project's own simulator, which `scripts/snapshots.sh`
+creates; snapshot classes go through that script instead (see Tests and snapshots):
 
 ```bash
-xcodebuild test -workspace Template.xcworkspace -scheme <Feature>_Tests -destination 'platform=iOS Simulator,name=<available iPhone>' -collect-test-diagnostics never
+xcodebuild test -workspace Template.xcworkspace -scheme <Target>_Tests -destination 'platform=iOS Simulator,OS=27.2,name=Template iPhone 18 Pro Max' -collect-test-diagnostics never
 ```
 
 Always pass `-collect-test-diagnostics never` to CLI test runs. Without it, every failing run makes
@@ -203,12 +204,67 @@ Route user-facing host-app text through `L10n` rather than inline string literal
 
 ## Tests and snapshots
 
-- Pure logic change → add or update the target's unit tests. UI change → add or update the matching
-  `Features/<Name>/Tests/*Snapshots.swift`. `AssertSnapshot` is the generic helper.
+- Pure logic change → add or update the target's unit tests (`TemplateCore/Tests`, `TemplateUI/Tests`, a
+  feature's `Tests`). UI change → add or update the matching `Features/<Name>/Tests/*Snapshots.swift`, or
+  `TemplateUI/Tests` for a design-system component.
+- **Every test target runs hosted in the app**: `SettingsDictionary.snapshotTestHost`
+  (`Tuist/ProjectDescriptionHelpers/Targets/SnapshotTestHost.swift`) plus a dependency on the app target. A
+  new test target takes both. `AssertSnapshot` draws in the host's key window
+  (`drawHierarchyInKeyWindow: true`): Liquid Glass controls (`.buttonStyle(.glassProminent)`, toolbars) are
+  `UIVisualEffectView`s that sample the backdrop behind them, and offscreen there is nothing to sample.
+  **A flat or missing control in a snapshot is this, not a bug in the view.**
+- **An animated component must render its final value when `\.animationsEnabled` is off**, or every
+  snapshot of it records the starting frame. A snapshot renders one frame with no run loop: a `.task` that
+  counts up never runs, and a `UIView` animation never advances. Components animate off that TemplateUI
+  environment switch, which `AssertSnapshot` turns off for the whole tree — a screen view cannot be asked to
+  thread an `animation: false` down to a ring buried three levels inside it.
+- **Appearances belong to the helper.** The app follows the system's appearance, so every view gets a light
+  and a dark reference. A snapshot never sets `.preferredColorScheme` (`inPreview()` sets none unless
+  asked): in the key window it reaches the app's window and leaks into the next test.
+- **Canonical snapshot simulators: iPhone 18 Pro Max and iPhone 13 mini, iOS 27.2** — the
+  `com.apple.CoreSimulator.SimRuntime.iOS-27-2` runtime, not the device-specific `iOS-27-2-iPhone19-4`.
+  A screen is drawn natively, filling the screen of the simulator the test runs on, and gets a reference
+  per device and appearance: `testDefault.iPhone-18-Pro-Max-light.png`, `testDefault.iPhone-13-mini-dark.png`,
+  and `…-light-long.png` / `…-dark-long.png` for `longContentSnapshotHeight:` (at most 2730 pt —
+  `drawHierarchy` draws a taller window as one black image). A view of a fixed size
+  (`layout: .fixed(width:height:)` — a component, a toast) looks the same on every phone, so it is taken on
+  the 18 Pro Max alone, in both appearances; a finished picture (`AssertSnapshot(UIImage)`) too, in one
+  reference named after the device only. `AssertSnapshot` holds the pair by model identifier and runtime
+  and fails on any other device or runtime; `scripts/snapshots.sh` holds it too — change both and this
+  rule together, and re-record the whole suite in one change after reviewing the diffs. Never a
+  `ViewImageConfig` of another iPhone: the tests run hosted in the app, so the safe area comes from the
+  simulator whatever the config says.
+- **Run snapshots with `scripts/snapshots.sh [--record[=MODE]] [FILTER…]`.** It runs every snapshot class
+  on both simulators at once, creating `Template iPhone 18 Pro Max` and `Template iPhone 13 mini` if they
+  are missing, and leaves the other tests out. A run records only references missing on disk; `--record`
+  re-records every one it reaches, `--record=failed` only those that fail. A recorded reference fails its
+  test, so run the script again without `--record` — that run must pass. Two runs at once share the
+  simulators and break each other. By hand, pass `-destination` flags pinned by udid or
+  `platform=iOS Simulator,OS=27.2,name=…`; a bare device name means `OS:latest`.
+- A snapshot test calls `AssertSnapshot(` directly — no wrapper, no configuration struct, no local
+  SnapshotTesting strategy. That call is how `scripts/snapshots.sh` finds the snapshot classes.
+- **Tests run in `en_US` because the test schemes say so** (`testLanguage` / `testRegion` in `Project.swift`
+  and `Workspace.swift`), never because `AssertSnapshot` or a production formatter pins a locale.
 - Do not link `SnapshotTesting` directly from a test target — `TemplateTesting` already links it, and
   linking a static product twice makes `tuist generate` warn.
 - Do not silently accept snapshot churn. Verify the visual change matches the task before recording.
-  `scripts/delete_snapshot_references.sh` deletes all reference PNGs to force a clean re-record.
+  `scripts/delete_snapshot_references.sh` deletes all reference PNGs to force a clean re-record with
+  `scripts/snapshots.sh --record`.
+- **A reference PNG that shows a zero, an empty ring, or a blank state that contradicts the test's own
+  name is a broken reference, not a baseline.** Look at what you recorded before committing it.
+
+## Mocks and samples
+
+- **A reference type gets a mock; a value type gets a sample.** A stand-in for a service, repository,
+  router, or view model is `<Name>Mock`. A ready-made value of a struct or enum — `Date` and `String`
+  included — lives in `<Type>+Samples.swift` as `.sample`, `.samples`, or a variant named for what makes it
+  different. Never `.mock` on a value type, and never `fixture` for either.
+- **A sample lives in the module that owns its type, from its first use.** A sample of a `TemplateCore`
+  model is `public` in `TemplateCore/Testing/Samples/` even while only one feature uses it. A sample tucked
+  inside a feature's mock is invisible to the next feature, which then writes its own.
+- `TemplateCore/Testing/` splits into `Mocks/` and `Samples/` and is compiled into the framework, so every
+  feature reaches them. A feature keeps its `*Mock`s at the root of its `Testing/` and adds
+  `Testing/Samples/` with the first sample of its own model. Mocks and samples are wrapped in `#if DEBUG`.
 
 ## Maintaining this file
 

@@ -10,6 +10,12 @@ let project = Project(
 	name: "Template",
 	organizationName: "Freedom Martin, s.r.o.",
 	options: .options(
+		// Tests run in one locale whatever the simulator is set to, so a date or a number in a snapshot never
+		// depends on the machine that recorded it. `Workspace.swift` sets the same for `Template-Workspace`.
+		automaticSchemesOptions: .enabled(
+			testLanguage: "en",
+			testRegion: "US"
+		),
 		developmentRegion: "en"
 	),
 	settings: .settings(
@@ -25,7 +31,9 @@ let project = Project(
 	targets: [
 		app,
 		core,
+		coreTests,
 		design,
+		designTests,
 		resources,
 		testing
 	]

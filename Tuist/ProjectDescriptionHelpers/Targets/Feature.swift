@@ -40,10 +40,12 @@ public struct Feature: Sendable {
 			sources: "Features/\(name)/Tests/**",
 			dependencies: [
 				.target(target),
-				.target(testing)
+				.target(testing),
+				.target(name: appTargetName)
 			],
 			settings: .settings(
 				base: ["APPLICATION_EXTENSION_API_ONLY": false]
+					.merging(.snapshotTestHost) { current, _ in current }
 			)
 		)
 	}
