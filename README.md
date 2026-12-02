@@ -52,8 +52,8 @@ at `tuist generate` time from the `TUIST_ENVIRONMENT` env-var:
 
 ## Requirements
 
-- Xcode 26+
-- iOS 26+
+- Xcode 27+
+- iOS 27+
 - [Tuist](https://tuist.io) — project generation
 - [Mint](https://github.com/yonaskolb/Mint) — SwiftLint via build phase
 - [Codex CLI](https://github.com/openai/codex) — the `/task` closing review runs `codex review --uncommitted` on the staged diff

@@ -15,7 +15,7 @@ let project = Project(
 	settings: .settings(
 		base: [
 			"SWIFT_VERSION": "6.0",
-			"IPHONEOS_DEPLOYMENT_TARGET": "26.0",
+			"IPHONEOS_DEPLOYMENT_TARGET": "27.0",
 			"TARGETED_DEVICE_FAMILY": "1"
 		],
 		// Signing (`DEVELOPMENT_TEAM`, `CODE_SIGN_STYLE`, …) and the environment's Swift
