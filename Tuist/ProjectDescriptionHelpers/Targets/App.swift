@@ -18,7 +18,6 @@ public let app: Target = .target(
 		"UILaunchScreen": [
 			"UIColorName": "BackgroundColor",
 		],
-		"UIUserInterfaceStyle": "Dark",
 		"UIApplicationSceneManifest": [
 			"UIApplicationSupportsMultipleScenes": false,
 			"UISceneConfigurations": .dictionary([:]),

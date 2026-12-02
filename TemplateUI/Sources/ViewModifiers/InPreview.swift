@@ -10,7 +10,7 @@
 import SwiftUI
 
 struct InPreviewModifier: ViewModifier {
-	let colorScheme: ColorScheme
+	let colorScheme: ColorScheme?
 
 	func body(content: Content) -> some View {
 		NavigationStack {
@@ -22,9 +22,13 @@ struct InPreviewModifier: ViewModifier {
 }
 
 /// Use it only for #Preview and snapshot testing.
+///
+/// `colorScheme` stays `nil` by default: a preview then follows the canvas's own appearance switch, and a snapshot
+/// takes the appearance `AssertSnapshot` gives it. A snapshot never passes one — in the host app's key window a
+/// preferred scheme reaches the app's window and leaks into the next test.
 public extension View {
 	@ViewBuilder
-	func inPreview(isSheet: Bool = false, colorScheme: ColorScheme = .dark) -> some View {
+	func inPreview(isSheet: Bool = false, colorScheme: ColorScheme? = nil) -> some View {
 		if isSheet {
 			Rectangle()
 				.fill(.clear)
