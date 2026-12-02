@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate a dark-mode Kanban dashboard of the Template task files.
+"""Generate a dark-mode Kanban dashboard of this repository's task files.
 
 Parses every `tasks/[0-9]*.md`, extracts a few lines of metadata (number,
 title, status, priority/effort/impact, summary paragraph) with plain regex —
@@ -34,6 +34,11 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TASKS_DIR = REPO_ROOT / "tasks"
+
+# Taken from the checkout directory rather than written in, so this file stays
+# byte-identical across the repositories that carry a copy of it: `diff` between
+# two copies is then a real difference, never a name.
+PROJECT_NAME = REPO_ROOT.name
 
 # --- separators / dashes seen in the source files -------------------------
 MIDDOT = "·"          # · field separator on the Priorita line
@@ -172,14 +177,23 @@ def truncate(text, limit=180):
 
 
 def parse_summary(lines, path):
-    """First non-empty paragraph under the first `## Cíl` or `## Souhrn`."""
+    """First non-empty paragraph under the first `## Cíl` or `## Souhrn`.
+
+    Falls back to `## Kontext` — some tasks open straight with the background
+    and never state a separate goal. The fallback is a second pass, not an
+    alternative in the first one: where a task has both, `## Cíl` wins even
+    when `## Kontext` comes first in the file.
+    """
     start = None
-    for i, ln in enumerate(lines):
-        if re.match(r"^##\s+(Cíl|Souhrn)\b", ln):
-            start = i + 1
+    for pattern in (r"^##\s+(Cíl|Souhrn)\b", r"^##\s+Kontext\b"):
+        for i, ln in enumerate(lines):
+            if re.match(pattern, ln):
+                start = i + 1
+                break
+        if start is not None:
             break
     if start is None:
-        sys.stderr.write(f"warning: no '## Cíl' or '## Souhrn' section in {path}\n")
+        sys.stderr.write(f"warning: no '## Cíl', '## Souhrn' or '## Kontext' section in {path}\n")
         return ""
     j = start
     while j < len(lines) and not lines[j].strip():
@@ -391,14 +405,14 @@ input[type="search"]:focus { outline: none; border-color: #3a3a3a; }
 
 main.board {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
   padding: 20px;
   align-items: start;
 }
-@media (max-width: 900px) { main.board { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { main.board { grid-template-columns: minmax(0, 1fr); } }
 
-.column { border-top: 2px solid #555; padding-top: 12px; }
+.column { border-top: 2px solid #555; padding-top: 12px; min-width: 0; }
 .column[data-status="todo"] { border-top-color: #5b9bd5; }
 .column[data-status="done"] { border-top-color: #6abf69; }
 .column[data-status="canceled"] { border-top-color: #6a4a4a; }
@@ -429,9 +443,9 @@ main.board {
 .card:hover { border-color: #333; }
 .card[hidden] { display: none; }
 .card.dragging { opacity: 0.4; }
-.card > header { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.card > header { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; min-width: 0; }
 .card .num { color: #555; font-size: 12px; }
-.card h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.card h3 { margin: 0; font-size: 14px; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 
 .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .badge {
@@ -439,6 +453,7 @@ main.board {
   padding: 2px 8px;
   font-size: 11px;
   white-space: nowrap;
+  min-width: 0;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -450,7 +465,7 @@ main.board {
 .badge.impact-low,
 .badge.impact-none { background: #2a2a2a; color: #888; }
 
-.card .summary { margin: 0; color: #bbb; font-size: 13px; }
+.card .summary { margin: 0; color: #bbb; font-size: 13px; overflow-wrap: anywhere; }
 .card footer.done { margin-top: 10px; color: #6abf69; font-size: 11px; }
 
 .modal-backdrop {
@@ -1011,14 +1026,14 @@ def render_html(tasks, serve=False):
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>Template tasks</title>
+  <title>{PROJECT_NAME} tasks</title>
   <style>
 {CSS}
   </style>
 </head>
 <body>
   <header class="site">
-    <h1>Template tasks</h1>
+    <h1>{PROJECT_NAME} tasks</h1>
     <div class="stats">
       <span class="mono">{n_total}</span> total ·
       <span class="mono" id="stat-done">{n_done}</span> done ·
@@ -1139,7 +1154,7 @@ def serve(port, open_browser):
 # --------------------------------------------------------------------------
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Generate the Template task dashboard HTML.")
+    parser = argparse.ArgumentParser(description=f"Generate the {PROJECT_NAME} task dashboard HTML.")
     parser.add_argument("--no-open", action="store_true", help="Skip opening in browser")
     parser.add_argument("--out", default=str(TASKS_DIR / "dashboard.html"),
                         help="Output path (default: tasks/dashboard.html)")
