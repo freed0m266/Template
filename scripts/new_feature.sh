@@ -42,6 +42,8 @@ if [[ -e "$tuist_feature_file" ]]; then
     exit 1
 fi
 
+# A fresh project has neither folder until its first feature.
+mkdir -p "$(dirname "$feature_destination_dir")" "$(dirname "$tuist_feature_file")"
 cp -R "$feature_template_dir" "$feature_destination_dir"
 
 # Rename files/directories containing the feature placeholder.
