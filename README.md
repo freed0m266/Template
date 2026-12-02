@@ -15,7 +15,8 @@ After cloning, bootstrap a fresh project in one command:
 This will:
 
 1. Rename `Template` → `MyProjectName` across files, directories, and the project root.
-2. Strip the template-only sections out of the docs (see `scripts/finalize_docs.sh`).
+2. Strip the template-only sections out of the docs and delete the template's own maintenance tasks
+   (`tasks/02` and up; `01-example-task.md` stays) — see `scripts/finalize_docs.sh`.
 3. Run `tuist install` and `tuist generate`.
 4. Remove bootstrap artefacts (the rename and doc-finalize scripts, the template's `.git`, and
    `setup.sh` itself).

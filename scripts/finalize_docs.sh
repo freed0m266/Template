@@ -25,6 +25,10 @@ Description:
     ...                              replaced by a one-line TODO naming the new
                                      project.
 
+  It also deletes the template's own maintenance tasks: every tasks/NN-*.md except
+  tasks/01-example-task.md, which stays as the worked example. Their rows in
+  tasks/README.md sit in a template-only block, so the index goes with them.
+
   Run AFTER rename_project.sh — the marker names are hyphenated, so the rename pass
   cannot touch them. Processes *.md at any depth, minus the ignored directories.
 
@@ -76,6 +80,24 @@ echo "Project root: $ROOT_DIR"
 echo "New name: $NEW_NAME"
 echo "Mode: $( [[ "$DRY_RUN" == "true" ]] && echo "DRY RUN" || echo "APPLY" )"
 echo
+
+# Tasks 02 and up maintain the template itself and mean nothing in a new project; only the
+# example task is kept. Deleted here rather than by hand so every future round of template
+# maintenance is covered too.
+shopt -s nullglob
+for file in "$ROOT_DIR"/tasks/[0-9][0-9]*-*.md; do
+    if [[ "$(basename "$file")" == "01-example-task.md" ]]; then
+        continue
+    fi
+
+    if [[ "$DRY_RUN" == "true" ]]; then
+        echo "[DRY-RUN] would delete template task: $file"
+    else
+        rm -- "$file"
+        echo "deleted template task: $file"
+    fi
+done
+shopt -u nullglob
 
 while IFS= read -r -d '' file; do
     if ! grep -q '<!-- template-only:start -->\|<!-- template-description -->' "$file"; then

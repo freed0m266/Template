@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 
 # One-shot project bootstrap for the Template repository.
-# Renames Template → <ProjectName>, strips the template-only doc sections, asks for the Apple
-# Developer Team ID (optional), resolves and generates the Xcode project via Tuist, then removes
-# the bootstrap artefacts (rename + doc-finalize scripts, template git history, this script).
+# Renames Template → <ProjectName>, strips the template-only doc sections and the template's own
+# maintenance tasks (02 and up), asks for the Apple Developer Team ID (optional), resolves and
+# generates the Xcode project via Tuist, then removes the bootstrap artefacts (rename +
+# doc-finalize scripts, template git history, this script).
 #
 # Run exactly ONCE, immediately after cloning the template.
 
@@ -17,7 +18,8 @@ Usage:
 Description:
   One-shot bootstrap. Run exactly once right after cloning the template:
     1. Renames Template → <ProjectName> across files, directories, and project root
-    2. Strips the template-only sections out of the Markdown docs
+    2. Strips the template-only sections out of the Markdown docs and deletes the
+       template's own maintenance tasks (tasks/02 and up; 01-example-task.md stays)
     3. Asks for your Apple Developer Team ID and wires it into code signing (Enter to skip)
     4. Installs Tuist dependencies (`tuist install`) and generates the Xcode project (`tuist generate`)
     5. Removes template git history and bootstrap scripts (rename_project.sh, finalize_docs.sh,
@@ -81,7 +83,7 @@ cd "$NEW_PROJECT_DIR"
 
 # The rename deliberately leaves the English word "template" alone, so the docs still carry
 # the sections that only made sense before this script ran. Strip them now that the names
-# are final.
+# are final. The template's own maintenance tasks go in the same pass.
 echo
 echo "==> Finalizing documentation..."
 ./finalize_docs.sh "$NEW_NAME"
