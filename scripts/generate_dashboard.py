@@ -11,14 +11,18 @@ of its task file; clicking a card opens it in a modal (rendered client-side).
     python3 scripts/generate_dashboard.py --no-open  # regenerate only
     python3 scripts/generate_dashboard.py --serve    # live board on localhost
 
-The static output is deterministic: same task data -> byte-identical HTML, so
-it stays diff-friendly in git. No timestamps are embedded for that reason.
+The static output is deterministic: same task data -> byte-identical HTML, no
+embedded timestamps — so regenerating without task changes is a no-op, whether
+a repository commits `tasks/dashboard.html` or git-ignores it.
 
 `--serve` runs a localhost-only stdlib HTTP server: `GET /` renders the board
 fresh from the current `.md` files, and drag-and-dropping a card between
 columns POSTs the new status back, rewriting the `**Status:**` line in the
-task file (the `.md` files stay the single source of truth). The committed
-static file is a read-only snapshot — drag-and-drop is disabled there.
+task file (the `.md` files stay the single source of truth). The static file
+is a read-only snapshot — drag-and-drop is disabled there.
+
+This file is byte-identical in every repository that carries it: nothing in it
+is specific to one project. A fix or a new priority bucket goes into every copy.
 """
 
 import argparse
@@ -43,6 +47,17 @@ PROJECT_NAME = REPO_ROOT.name
 # --- separators / dashes seen in the source files -------------------------
 MIDDOT = "·"          # · field separator on the Priorita line
 DASHES = "—–-"   # em-dash, en-dash, hyphen (used interchangeably)
+
+# A whole-bucket version token: v1.0, v1.1+, v1.x. The `+` keeps "v1.1 and
+# later" apart from v1.1 itself, sorted right after it.
+VERSION_BUCKET_RE = re.compile(r"v(\d+)\.(\d+|x)(\+?)$")
+
+# Named priority buckets with a fixed place around the version buckets, shared
+# by every repository: LEADING ones sort before v1.0, TRAILING ones after the
+# last version, both in the order listed. Any other bucket goes last,
+# alphabetically. A repository that never uses a name is unaffected by it.
+LEADING_BUCKETS = ("Pre-release",)
+TRAILING_BUCKETS = ("Tech debt", "Pre-App-Store")
 
 # Column definitions: (status key, display label, border-top accent color).
 COLUMNS = [
@@ -136,10 +151,10 @@ def parse_meta(lines, path):
         prio_raw, effort_raw, impact_raw = (g.strip() for g in m.groups())
 
         # Priority bucket: cut the freeform parenthetical rationale, then
-        # collapse a leading version token (v1.0 … v1.x) to just the version.
-        # The full string survives for display in the card's priority badge.
+        # collapse a leading version token (v1.0 … v1.1+ … v1.x) to just the
+        # version. The full string survives for display in the priority badge.
         head = prio_raw.split("(", 1)[0].strip()
-        vm = re.match(r"(v\d+\.(?:\d+|x))\b", head)
+        vm = re.match(r"(v\d+\.(?:\d+|x)(?:\+|\b))", head)
         bucket = vm.group(1) if vm else (head or prio_raw)
 
         # Effort: keep the single leading token (drops trailing parentheticals
@@ -237,19 +252,20 @@ def load_tasks():
 # --------------------------------------------------------------------------
 
 def bucket_sort_key(bucket):
-    """Natural order: v1.0 < v1.1 < … < v1.x < Tech debt < Pre-App-Store < other."""
-    vm = re.match(r"v(\d+)\.(\d+|x)$", bucket)
+    """LEADING_BUCKETS < v1.0 < v1.1 < v1.1+ < … < v1.x < TRAILING_BUCKETS < other."""
+    if bucket in LEADING_BUCKETS:
+        return (0, LEADING_BUCKETS.index(bucket), 0, False, "")
+    vm = VERSION_BUCKET_RE.match(bucket)
     if vm:
         minor = float("inf") if vm.group(2) == "x" else int(vm.group(2))
-        return (0, int(vm.group(1)), minor, "")
-    fixed = {"Tech debt": 1, "Pre-App-Store": 2}
-    if bucket in fixed:
-        return (fixed[bucket], 0, 0, "")
-    return (3, 0, 0, bucket)
+        return (1, int(vm.group(1)), minor, bool(vm.group(3)), "")
+    if bucket in TRAILING_BUCKETS:
+        return (2, TRAILING_BUCKETS.index(bucket), 0, False, "")
+    return (3, 0, 0, False, bucket)
 
 
 def is_version_bucket(bucket):
-    return re.match(r"v\d+\.(\d+|x)$", bucket) is not None
+    return VERSION_BUCKET_RE.match(bucket) is not None
 
 
 def sorted_buckets(tasks):
