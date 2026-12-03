@@ -53,6 +53,7 @@ Everything else is read on demand. Each trigger below is an observable event, no
 | Deciding whether a capability belongs in the product, or writing a new `tasks/` file | `VISION.md` — goals, non-goals, deferred risks; the Claude-side `make-vision` skill creates it |
 | About to deviate from a rule below, or a rule here looks arbitrary | [docs/adr/](docs/adr/) — the *why* behind non-obvious decisions |
 | The user names a task number without invoking `/task` | `tasks/<NN>-*.md` — Scope and Mimo scope are binding |
+| Preparing a release or changing `fastlane/` | `fastlane/asc-config/README.md` — what each file feeds in App Store Connect, the `[TODO: …]` placeholders |
 
 Never trust a directory listing written in prose — including in `README.md`. Run `ls`.
 
@@ -87,6 +88,17 @@ TUIST_ENVIRONMENT=Production tuist generate
 Without that prefix, `tuist generate` bakes `.test` identifiers into the workspace and any archive from
 it is a TEST build. The environment resolves at generate time, not at `xcodebuild` time. See
 [ADR 0001](docs/adr/0001-tuist-environments-default-testing.md).
+
+**An archive also needs a `vX.Y.Z` tag on HEAD.** `BuildPhases/SetVersions.sh` takes the marketing version from
+that tag and the build number from the commit count, and fails an archive of an untagged HEAD. A release goes
+through `/release-asc <X.Y.Z>`, a Claude-side command that tags, archives and fills App Store Connect from
+`fastlane/`. Codex has no counterpart, so a release never runs from Codex.
+
+**A required-reason API is declared by the module that calls it.** `Template/Resources/PrivacyInfo.xcprivacy` is
+the app's privacy manifest. A framework that calls `UserDefaults` or another required-reason API gets its own
+`<Module>/Resources/PrivacyInfo.xcprivacy` with only the reasons it uses (`CA92.1` for its own defaults) and a
+`resources:` glob in its target. Anything new that sends data off the device updates the app's manifest and
+`fastlane/asc-config/privacy-labels.yaml` in the same change.
 
 **After creating any new `.swift` file, run `tuist generate` before building or testing.** Target
 sources are globs expanded at generation time, so a brand-new file is not in the project until you

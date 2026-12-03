@@ -1,6 +1,6 @@
 # 07 — Kostra pro vydání: metadata, asc-config, privacy manifest
 
-**Status:** Todo
+**Status:** Done — 2026-12-03
 
 **Priorita:** Template update · **Úsilí:** S · **Dopad:** Medium
 
