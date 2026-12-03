@@ -1,37 +1,67 @@
 # App Privacy nutrition labels — the source of truth for App Store Connect → App Privacy.
 #
 # Derived from:
-#   - Template/Resources/PrivacyInfo.xcprivacy: no collected data types, no tracking, no tracking domains
-#   - Tuist/Package.swift: SwiftyBeaver (console logging only) and SnapshotTesting (tests only). No analytics SDK, no
-#     crash reporter, no ads SDK, no AdSupport or AppTrackingTransparency, no NSUserTrackingUsageDescription.
+#   - docs/analytics.md → "Privacy label", the written record of what is sent
+#   - Template/Resources/PrivacyInfo.xcprivacy: Product Interaction and Device ID, no tracking, no tracking domains
+#   - the TelemetryDeck SwiftSDK manifest (Tuist/.build/checkouts/SwiftSDK/Sources/TelemetryDeck/PrivacyInfo.xcprivacy,
+#     bundled as TelemetryDeck_TelemetryDeck.bundle): Product Interaction and Device ID, which App Store Connect merges
+#     into the app's privacy report
+#   - TemplateCore/Sources/Analytics/AnalyticsEvent.swift: a closed enum whose parameters are fixed labels only
+#   - Tuist/Package.swift: SwiftyBeaver (console logging only), SnapshotTesting (tests only), TelemetryDeck (the
+#     app-only Analytics module). No crash reporter, no ads SDK, no AdSupport or AppTrackingTransparency, no
+#     NSUserTrackingUsageDescription.
 #
-# The app collects nothing, so App Store Connect's answer is "Data Not Collected". Update this file and the privacy
-# manifest in the same change that adds an SDK, an analytics signal or anything else that sends data off the device.
+# The labels declare what the TelemetryDeck SDK sends once AppSetup.telemetryDeckAppID has a production App ID. While
+# it is empty the SDK never starts and nothing is sent, but its manifest ships in the app all the same, so the label
+# covers it from the first release. Update this file, docs/analytics.md, the privacy manifest and the privacy policy
+# in the same change that adds an AnalyticsEvent case, a parameter, or another SDK that sends anything.
 #
 # Entered by hand in App Store Connect → App Privacy, with the Privacy Policy URL from
 # fastlane/metadata/en-US/privacy_url.txt.
 
 tracking: false   # No ATT prompt, no advertising identifier, no data brokers, no linking with third-party data.
 
-data_types: []
+data_types:
 
-# Every App Store Connect category, none of them collected. App Store Connect has no field for them; the list keeps
-# the reasoning in one place. Apple: data processed only on the device is not "collected".
+  - type: product_interaction
+    asc: Usage Data → Product Interaction
+    manifest_type: NSPrivacyCollectedDataTypeProductInteraction
+    # Every AnalyticsEvent signal and the SDK's own session signals. The SDK adds app version, OS version, device
+    # model, language, region and time zone to each as analytics context, not diagnostics — and, as of SDK 2.14,
+    # screen size, accessibility settings, the hour and weekday sent, the run context (simulator, TestFlight, App
+    # Store) and the install's session count, length and days used.
+    collected: true
+    linked_to_user: false
+    used_for_tracking: false
+    purposes:
+      - analytics
+
+  - type: device_id
+    asc: Identifiers → Device ID
+    manifest_type: NSPrivacyCollectedDataTypeDeviceID
+    # TelemetryDeck's identifier: identifierForVendor, salted and hashed with SHA-256 on the device. Declared by the
+    # SDK's own manifest too, so the privacy report expects it. It counts installs and sessions only.
+    collected: true
+    linked_to_user: false
+    used_for_tracking: false
+    purposes:
+      - analytics
+
+# Types the app does not collect, one line per App Store Connect category. App Store Connect has no field for them;
+# the list keeps the reasoning in one place. Apple: data processed only on the device is not "collected".
 not_collected:
   - contact_info          # No account and no server.
   - health_fitness
   - financial_info
-  - location
+  - location              # No Core Location. Region and time zone in the SDK's context are device settings.
   - sensitive_info
   - contacts
-  - user_content
+  - user_content          # AnalyticsEvent carries fixed labels only, never text the user typed.
   - browsing_history
   - search_history
-  - identifiers_user_id
-  - identifiers_device_id
+  - identifiers_user_id   # No account and no custom user ID passed to TelemetryDeck.
   - purchases
   - advertising_data      # No ads.
-  - product_interaction   # No analytics.
   - other_usage_data
   - crash_data            # No crash reporter. Apple's own crash sharing is the user's choice in iOS Settings.
   - performance_data
@@ -47,7 +77,11 @@ unbundled_sdk_manifests:
       SwiftyBeaver keeps this manifest at the package root, outside its SPM target, so it is not part of the build.
       It declares Other Diagnostic Data for SwiftyBeaver's remote log destinations; the app adds only a
       ConsoleDestination, which stays on the device.
+  - path: SwiftSDK/Sources/TelemetryClient/PrivacyInfo.xcprivacy
+    reason: >-
+      The SDK's deprecated TelemetryClient target, which the app does not link. It declares the same two types as the
+      TelemetryDeck target's manifest, which is bundled and covered above.
 
-# App Store Connect → App Privacy → "User Privacy Choices URL" (optional). Nothing is collected, so there is nothing
-# to point at.
+# App Store Connect → App Privacy → "User Privacy Choices URL" (optional). The app offers no analytics switch
+# (ADR 0002), so there is nothing to point at.
 privacy_choices_url: null
