@@ -50,6 +50,9 @@ public let app: Target = .target(
 	settings: .settings(
 		base: [
 			"ASSETCATALOG_COMPILER_APPICON_NAME": .string(setup.appIconName),
+			// No accent colour asset: controls take the system tint. Tuist names `AccentColor` by default, and
+			// actool warns about a name with no asset behind it.
+			"ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "",
 		]
 	)
 )
