@@ -14,7 +14,7 @@ import os.log
 @Observable
 open class BaseViewModel {
 	public var isLoading = false
-	public var errorMessage: String?
+	public var error: AppError?
 	
 	// MARK: - Init
 	
@@ -30,9 +30,11 @@ open class BaseViewModel {
 	
 	// MARK: - Public API
 	
-	public func showError(_ message: String) {
-		Logger.error(message)
-		errorMessage = message
+	/// The single funnel from any thrown error to something presentable. Always log the raw error — the
+	/// user-facing text is deliberately lossy in PROD, the log is not.
+	public func showError(_ error: Error) {
+		Logger.error(error)
+		self.error = AppError(error)
 	}
 	
 	// MARK: - Private API
