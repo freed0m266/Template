@@ -53,6 +53,7 @@ Everything else is read on demand. Each trigger below is an observable event, no
 | Deciding whether a capability belongs in the product, or writing a new `tasks/` file | `VISION.md` — goals, non-goals, deferred risks; the Claude-side `make-vision` skill creates it |
 | About to deviate from a rule below, or a rule here looks arbitrary | [docs/adr/](docs/adr/) — the *why* behind non-obvious decisions |
 | The user names a task number without invoking `/task` | `tasks/<NN>-*.md` — Scope and Mimo scope are binding |
+| Adding or changing an `AnalyticsEvent`, the TelemetryDeck App ID, or any SDK that sends data | [docs/analytics.md](docs/analytics.md) — the privacy label and manifest that change in the same diff |
 | Preparing a release or changing `fastlane/` | `fastlane/asc-config/README.md` — what each file feeds in App Store Connect, the `[TODO: …]` placeholders |
 
 Never trust a directory listing written in prose — including in `README.md`. Run `ls`.
@@ -67,6 +68,9 @@ Never trust a directory listing written in prose — including in `README.md`. R
   domain belongs here from its first use, never in a feature (see Views).
 - `TemplateResources` — `Localizable.strings` and the generated `L10n` alias.
 - `TemplateTesting` — `AssertSnapshot` and other test helpers.
+- `Analytics` — the TelemetryDeck SDK behind `AnalyticsServicing`, linked into the app and nothing else. Events
+  are the closed `AnalyticsEvent` enum in `TemplateCore`, reported by the view model that saw the action, and
+  **never carry text the user typed** — see [ADR 0002](docs/adr/0002-anonymous-analytics-without-a-consent-toggle.md).
 - `Features/<Name>` — one screen's worth of feature framework. Features never import each other.
 
 ## Build and generation

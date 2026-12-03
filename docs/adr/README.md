@@ -25,3 +25,4 @@ An ADR can be a single paragraph: what's the context, what did we decide, why. A
 ## Records
 
 - [0001 — Tuist environments (Testing / Production), default `.testing`](0001-tuist-environments-default-testing.md)
+- [0002 — Anonymous analytics without a consent toggle](0002-anonymous-analytics-without-a-consent-toggle.md)

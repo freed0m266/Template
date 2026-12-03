@@ -71,6 +71,7 @@ mint bootstrap
 | Module | What it is |
 | --- | --- |
 | `Template/` | Main app target — entry point, `AppDelegate`, `ContentView` |
+| `Analytics/` | The TelemetryDeck SDK behind `AnalyticsServicing`, linked into the app only |
 | `TemplateCore/` | Shared framework — DI container, `BaseViewModel`, `Logger`, Foundation extensions, `NetworkService` |
 | `TemplateUI/` | Design system — reusable components and view extensions |
 | `TemplateResources/` | Localization and the generated `L10n` alias |
@@ -132,3 +133,4 @@ Declared in [`Tuist/Package.swift`](Tuist/Package.swift); each is wired to exact
 | --- | --- | --- |
 | [SwiftyBeaver](https://github.com/SwiftyBeaver/SwiftyBeaver) | `TemplateCore` | Logging |
 | [swift-snapshot-testing](https://github.com/pointfreeco/swift-snapshot-testing) | `TemplateTesting` | Snapshot tests |
+| [TelemetryDeck](https://github.com/TelemetryDeck/SwiftSDK) | `Analytics` | Anonymous usage analytics — see [docs/analytics.md](docs/analytics.md) |
