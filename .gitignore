@@ -32,6 +32,12 @@ Package.resolved
 # CocoaPods
 Pods/
 
+# fastlane / App Store Connect API keys
+*.p8
+AuthKey_*
+fastlane/.env
+fastlane/report.xml
+
 # Misc
 .DS_Store
 *.swp
