@@ -51,6 +51,9 @@ public enum SnapshotLayout {
 ///    - layout: The full screen of the device (the default), or a fixed size taken on the iPhone 18 Pro Max only.
 ///    - longContentSnapshotHeight: Adds a `-long` reference this tall, at the device's width, for a screen whose
 ///                                 content runs past it. At most 2730 pt on a 3x device. Only for `.screen`.
+///    - drawsPresentations: Draws the whole key window, so an alert or a sheet the view presents is in the
+///                          reference — the view's own hierarchy, which is all a snapshot draws otherwise, leaves it
+///                          out. Only for `.screen`, without a long reference.
 ///    - record: Left `nil`, the run's `SNAPSHOT_TESTING_RECORD` decides (`scripts/snapshots.sh --record` sets
 ///              it), and without it only missing references are recorded. Any value here overrides the run's.
 ///    - precision: Share of pixels that have to match. Leave at `1` unless the view contains something with
@@ -63,6 +66,7 @@ public func AssertSnapshot<Content: SwiftUI.View>(
 	_ content: Content,
 	layout: SnapshotLayout = .screen,
 	longContentSnapshotHeight: CGFloat? = nil,
+	drawsPresentations: Bool = false,
 	record: SnapshotTestingConfiguration.Record? = nil,
 	precision: Float = 1,
 	perceptualPrecision: Float = 0.93,
@@ -77,6 +81,7 @@ public func AssertSnapshot<Content: SwiftUI.View>(
 		device: device,
 		layout: layout,
 		longContentSnapshotHeight: longContentSnapshotHeight,
+		drawsPresentations: drawsPresentations,
 		record: record,
 		precision: precision,
 		perceptualPrecision: perceptualPrecision,
@@ -122,6 +127,7 @@ private func assertView<View: SwiftUI.View>(
 	device: String,
 	layout: SnapshotLayout,
 	longContentSnapshotHeight: CGFloat?,
+	drawsPresentations: Bool,
 	record: SnapshotTestingConfiguration.Record?,
 	precision: Float,
 	perceptualPrecision: Float,
@@ -129,6 +135,28 @@ private func assertView<View: SwiftUI.View>(
 	function: String,
 	line: UInt
 ) {
+	if drawsPresentations {
+		guard case .screen = layout, longContentSnapshotHeight == nil else {
+			XCTFail(
+				"A snapshot with its presentations draws the whole screen: .screen, no long reference",
+				file: file,
+				line: line
+			)
+			return
+		}
+		assertWithPresentations(
+			view,
+			device: device,
+			record: record,
+			precision: precision,
+			perceptualPrecision: perceptualPrecision,
+			file: file,
+			function: function,
+			line: line
+		)
+		return
+	}
+
 	var strategies: [String: Snapshotting<View, UIImage>] = [:]
 
 	switch layout {
@@ -191,6 +219,41 @@ private func assertView<View: SwiftUI.View>(
 	)
 }
 
+/// The view drawn with whatever it presents, in one reference per appearance — see `drawWithPresentations`.
+@MainActor
+private func assertWithPresentations<View: SwiftUI.View>(
+	_ view: View,
+	device: String,
+	record: SnapshotTestingConfiguration.Record?,
+	precision: Float,
+	perceptualPrecision: Float,
+	file: StaticString,
+	function: String,
+	line: UInt
+) {
+	guard let screen = currentScreen(file: file, line: line),
+		let images = drawWithPresentations(view, screen: screen, file: file, line: line)
+	else { return }
+
+	var strategies: [String: Snapshotting<View, UIImage>] = [:]
+	for appearance in appearances {
+		strategies["\(device)-\(appearance.referenceName)"] = drawnImageStrategy(
+			images[appearance],
+			precision: precision,
+			perceptualPrecision: perceptualPrecision
+		)
+	}
+
+	assertSnapshots(
+		of: view,
+		as: strategies,
+		record: record,
+		file: file,
+		testName: function,
+		line: line
+	)
+}
+
 /// The name the references of this run carry, or `nil` after failing the test on any other simulator.
 @MainActor
 private func canonicalDevice(file: StaticString, line: UInt) -> String? {
@@ -221,6 +284,84 @@ private func currentScreen(file: StaticString, line: UInt) -> UIScreen? {
 		XCTFail("A screen snapshot needs the host app's window scene, and there is none", file: file, line: line)
 	}
 	return screen
+}
+
+/// How long a presentation gets to come up before the snapshot fails without it.
+private let presentationTimeout: TimeInterval = 3
+/// How long the window gets to settle after a presentation came up or its appearance changed.
+private let presentationSettleTime: TimeInterval = 0.5
+
+/// The whole key window with the view as its root, and with whatever the view presents over it once that is up —
+/// once per appearance: a system alert lives in the window, not in the view, so a strategy that draws the view never
+/// draws it.
+///
+/// One presentation for every appearance, which the window's own style switches under it: the alert takes its
+/// appearance from the window, not from the controller that presents it, and dismissing it writes back to the
+/// binding that showed it — a second presentation of the same view would find it already closed. Whatever the
+/// presentation focused is unfocused first, so no caret blinks into the image and no keyboard moves the alert.
+///
+/// The window is set to the screen's size first: SnapshotTesting resizes the key window to every view it draws there
+/// and never puts it back, so after a `.fixed` snapshot it is still that small.
+@MainActor
+private func drawWithPresentations<View: SwiftUI.View>(
+	_ view: View,
+	screen: UIScreen,
+	file: StaticString,
+	line: UInt
+) -> [UIUserInterfaceStyle: UIImage]? {
+	guard let window = UIApplication.shared.connectedScenes
+		.compactMap({ ($0 as? UIWindowScene)?.keyWindow })
+		.first
+	else {
+		XCTFail("A snapshot with its presentations needs the host app's key window", file: file, line: line)
+		return nil
+	}
+
+	let controller = UIHostingController(rootView: view)
+	let previous = window.rootViewController
+	let previousStyle = window.overrideUserInterfaceStyle
+	let previousFrame = window.frame
+	window.frame = screen.bounds
+	window.overrideUserInterfaceStyle = appearances[0]
+	window.rootViewController = controller
+	defer {
+		controller.dismiss(animated: false)
+		window.rootViewController = previous
+		window.overrideUserInterfaceStyle = previousStyle
+		window.frame = previousFrame
+	}
+
+	let deadline = Date(timeIntervalSinceNow: presentationTimeout)
+	while controller.presentedViewController == nil, Date() < deadline {
+		RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+	}
+	guard controller.presentedViewController != nil else {
+		XCTFail("The view presented nothing within \(presentationTimeout) s", file: file, line: line)
+		return nil
+	}
+	window.endEditing(true)
+
+	var images: [UIUserInterfaceStyle: UIImage] = [:]
+	for appearance in appearances {
+		window.overrideUserInterfaceStyle = appearance
+		RunLoop.main.run(until: Date(timeIntervalSinceNow: presentationSettleTime))
+		let traits = imageTraits(appearance).modifyingTraits { $0.displayScale = screen.scale }
+		let format = UIGraphicsImageRendererFormat(for: traits)
+		images[appearance] = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+			window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+		}
+	}
+	return images
+}
+
+/// A reference for an image `drawWithPresentations` has already drawn; the view it is handed is not drawn again.
+private func drawnImageStrategy<View: SwiftUI.View>(
+	_ image: UIImage?,
+	precision: Float,
+	perceptualPrecision: Float
+) -> Snapshotting<View, UIImage> {
+	Snapshotting<UIImage, UIImage>.image(precision: precision, perceptualPrecision: perceptualPrecision)
+		.pullback { _ in image ?? UIImage() }
 }
 
 /// The appearance and colour space an image is drawn with. An sRGB gamut keeps the image at 8 bits per channel:
