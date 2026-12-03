@@ -18,6 +18,9 @@ public let app: Target = .target(
 	bundleId: setup.bundleID,
 	infoPlist: .extendingDefault(with: [
 		"CFBundleDisplayName": .string(setup.appName),
+		// Export compliance: only the encryption built into iOS (HTTPS, Data Protection). With the key in the binary
+		// App Store Connect stops asking for every build; fastlane/asc-config/encryption.yaml says the same.
+		"ITSAppUsesNonExemptEncryption": false,
 		"UILaunchScreen": [
 			"UIColorName": "BackgroundColor",
 		],
