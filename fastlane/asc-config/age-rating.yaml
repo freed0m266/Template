@@ -1,0 +1,59 @@
+# Age rating — the answers for App Store Connect → App Information → Age Ratings.
+#
+# [TODO: review every answer for the product before the first release]
+#
+# A product call, not derived from code: the app-store-prep skill keeps this file as it is. It maps the
+# questionnaire Apple made mandatory in 2026 (tiers 4+, 9+, 13+, 16+, 18+; In-App Controls, Capabilities and
+# Medical or Wellness sections). This is a record of answers, not an API schema; it is entered by hand.
+#
+# Every answer starts at None / No. Re-rate when the app adds a web view, content shared between users, chat, ads,
+# generated content or anything about health.
+
+rating_overrides:
+  minimum_age: null       # Let Apple compute it from the answers: no "Override to Higher Age Rating".
+
+expected_rating: "4+"     # Every answer below is None / No.
+
+age_categories:
+  made_for_kids: false    # Not directed at children. The Kids category also rules out most analytics SDKs.
+age_suitability_url: null
+
+questionnaire:
+
+  in_app_controls:
+    parental_controls: false
+    age_assurance: false
+
+  capabilities:
+    unrestricted_web_access: false    # No web view.
+    user_generated_content: false
+    social_media: false
+    social_media_disabled_for_users_under_13: false   # Not applicable: no social media.
+    messaging_and_chat: false
+    advertising: false
+
+  mature_themes:
+    profanity_or_crude_humor: none
+    horror_fear_themes: none
+    alcohol_tobacco_or_drug_use_or_references: none
+
+  medical_or_wellness:
+    medical_or_treatment_information: none
+    health_or_wellness_topics: false
+
+  sexuality_or_nudity:
+    mature_or_suggestive_themes: none
+    sexual_content_or_nudity: none
+    graphic_sexual_content_and_nudity: none
+
+  violence:
+    cartoon_or_fantasy_violence: none
+    realistic_violence: none
+    prolonged_graphic_or_sadistic_realistic_violence: none
+    guns_or_other_weapons: none
+
+  chance_based_activities:
+    gambling: false
+    simulated_gambling: none
+    contests: none
+    loot_boxes: false

@@ -1,0 +1,14 @@
+# Pricing and availability — App Store Connect → Pricing and Availability.
+#
+# [TODO: confirm for the product before the first release]
+#
+# A product call, kept as written. The app starts free to download in every storefront.
+#
+# "All territories" includes China mainland, where App Store Connect asks for an ICP Filing Number; without one,
+# deselect China mainland.
+
+base_price_tier: 0            # 0 = Free
+availability: all_territories
+# iPhone only (the app target's destinations). Neither runs untested.
+mac_apple_silicon: false
+apple_vision_pro: false

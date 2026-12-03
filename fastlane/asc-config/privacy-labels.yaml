@@ -1,0 +1,53 @@
+# App Privacy nutrition labels — the source of truth for App Store Connect → App Privacy.
+#
+# Derived from:
+#   - Template/Resources/PrivacyInfo.xcprivacy: no collected data types, no tracking, no tracking domains
+#   - Tuist/Package.swift: SwiftyBeaver (console logging only) and SnapshotTesting (tests only). No analytics SDK, no
+#     crash reporter, no ads SDK, no AdSupport or AppTrackingTransparency, no NSUserTrackingUsageDescription.
+#
+# The app collects nothing, so App Store Connect's answer is "Data Not Collected". Update this file and the privacy
+# manifest in the same change that adds an SDK, an analytics signal or anything else that sends data off the device.
+#
+# Entered by hand in App Store Connect → App Privacy, with the Privacy Policy URL from
+# fastlane/metadata/en-US/privacy_url.txt.
+
+tracking: false   # No ATT prompt, no advertising identifier, no data brokers, no linking with third-party data.
+
+data_types: []
+
+# Every App Store Connect category, none of them collected. App Store Connect has no field for them; the list keeps
+# the reasoning in one place. Apple: data processed only on the device is not "collected".
+not_collected:
+  - contact_info          # No account and no server.
+  - health_fitness
+  - financial_info
+  - location
+  - sensitive_info
+  - contacts
+  - user_content
+  - browsing_history
+  - search_history
+  - identifiers_user_id
+  - identifiers_device_id
+  - purchases
+  - advertising_data      # No ads.
+  - product_interaction   # No analytics.
+  - other_usage_data
+  - crash_data            # No crash reporter. Apple's own crash sharing is the user's choice in iOS Settings.
+  - performance_data
+  - other_diagnostic_data # SwiftyBeaver logs to the console only; see unbundled_sdk_manifests.
+  - surroundings
+  - body
+  - other_data
+
+# SDK manifests under Tuist/.build/checkouts that are not built into the app, so App Store Connect never reads them.
+unbundled_sdk_manifests:
+  - path: SwiftyBeaver/PrivacyInfo.xcprivacy
+    reason: >-
+      SwiftyBeaver keeps this manifest at the package root, outside its SPM target, so it is not part of the build.
+      It declares Other Diagnostic Data for SwiftyBeaver's remote log destinations; the app adds only a
+      ConsoleDestination, which stays on the device.
+
+# App Store Connect → App Privacy → "User Privacy Choices URL" (optional). Nothing is collected, so there is nothing
+# to point at.
+privacy_choices_url: null

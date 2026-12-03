@@ -1,0 +1,12 @@
+# Content rights — App Store Connect → App Information → Content Rights: "Does your app contain, show, or access
+# third-party content?"
+#
+# [TODO: confirm for the product before the first release]
+#
+# A product call, kept as written. The answer starts at No: everything the app shows is its own, and nothing is
+# licensed.
+
+contains_third_party_content: false
+
+# Fill this only if the app ever ships licensed content.
+license_agreement_url: null

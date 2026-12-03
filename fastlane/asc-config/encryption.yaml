@@ -1,0 +1,18 @@
+# Export compliance — the answer to "Does your app use encryption?".
+#
+# Derived from Tuist/ProjectDescriptionHelpers/Targets/App.swift, which sets the Info.plist key
+# `ITSAppUsesNonExemptEncryption` to false. With the key in the uploaded binary, App Store Connect stops asking the
+# question for every build. Both must agree.
+#
+# Why false is right: the app uses only encryption built into iOS (HTTPS through URLSession, Data Protection).
+# There is no proprietary or non-standard cryptography. Re-check this when an SDK or a feature brings its own.
+
+uses_encryption: false
+
+# Only relevant if `uses_encryption` ever becomes true. Kept so the schema is complete.
+exempt: true
+exempt_reason: only_uses_apple_provided_crypto
+
+# The Info.plist key that carries the same answer. Change it only together with App.swift.
+info_plist_key: ITSAppUsesNonExemptEncryption
+info_plist_value: false

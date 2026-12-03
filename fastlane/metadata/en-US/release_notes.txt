@@ -1,0 +1,1 @@
+[TODO: What's New of the next release, at most 4000 characters. The first version has none: empty this file for it, but keep the file.]
