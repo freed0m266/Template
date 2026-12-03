@@ -34,6 +34,9 @@ starts with:
 grep -rn '\[TODO' fastlane/
 ```
 
+The app's own links are placeholders too, at example.com: `SettingsLinks` in `Features/SettingsHub/` takes the same
+privacy policy as `privacy_url.txt` and the app's support address.
+
 The first version of an app has no What's New: empty `release_notes.txt` for it, but keep the file, because the
 release fills only a file that exists.
 

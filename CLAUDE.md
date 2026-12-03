@@ -240,10 +240,10 @@ name order, and adds its first localization key — then run `tuist generate`.
   shows as a toast once the modal is off screen. `TemplateCore` sits below the design system, so the
   notice carries a message, not a `ToastItem`.
 - The router is only as wide as the app navigates. Add an `AppRoute` case when a screen actually pushes
-  or presents it, and a router method when a screen needs one; don't grow either speculatively. No
-  cases is the starting state: `ContentView`'s switch then needs an `@unknown default`, which goes with
-  the first case, and every function taking a route warns "will never be executed" until that case
-  exists.
+  or presents it, and a router method when a screen needs one; don't grow either speculatively.
+- **A route to a DEBUG-only screen is itself `#if DEBUG`**, and so is its case in `ContentView`'s switch:
+  a release build then has no route to a screen it does not contain, and the switch stays exhaustive in
+  both builds.
 
 ## Errors
 
@@ -263,7 +263,8 @@ name order, and adds its first localization key — then run `tuist generate`.
 
 ## Localization
 
-- User-facing text goes through `L10n`, never an inline string literal.
+- User-facing text goes through `L10n`, never an inline string literal. Text compiled only into a DEBUG
+  build — the debug menu, the Settings row that opens it — is an English literal instead: it never ships.
 - Keys are two levels: `<screen>.<element>`, e.g. `settings.deleteTitle`. **Do not nest a third level**
   (`settings.delete.title`) — Tuist synthesizes it into `L10n.Settings.Delete.title`, which is noise.
 - Each view declares `typealias Texts = L10n.<Screen>` and then uses `Texts.deleteTitle`. The namespace

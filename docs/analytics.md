@@ -43,8 +43,7 @@ The view model that saw the action reports it. Its feature takes `let analytics:
 isolated, so the `var <feature>` that wires it becomes `@MainActor` too. A new case spells its name in
 `signalName` (`Namespace.event`) and its payload in `parameters`, and goes into the lists in `AnalyticsEventTests`.
 
-Until `AnalyticsEvent` has its first case, every function that takes one warns "will never be executed", like
-those taking an `AppRoute`.
+Until `AnalyticsEvent` has its first case, every function that takes one warns "will never be executed".
 
 ## Privacy label
 
