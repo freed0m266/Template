@@ -60,9 +60,10 @@ Never trust a directory listing written in prose — including in `README.md`. R
 
 - `Template` — `@main`, `AppDelegate` (logger setup), top-level views. The only place a route maps to
   a view.
-- `TemplateCore` — `AppDependency`, `BaseViewModel`, `Logger`, Foundation extensions, `NetworkService`.
-  Anything two features would otherwise duplicate.
-- `TemplateUI` — the design system. A reusable visual component belongs here, never in a feature.
+- `TemplateCore` — `AppDependency`, navigation (`AppRouter`, `AppRoute`), `BaseViewModel`, `Logger`,
+  Foundation extensions, `NetworkService`. Anything two features would otherwise duplicate.
+- `TemplateUI` — the design system, the toast included. A component that knows no domain belongs here
+  from its first use, never in a feature (see Views).
 - `TemplateResources` — `Localizable.strings` and the generated `L10n` alias.
 - `TemplateTesting` — `AssertSnapshot` and other test helpers.
 - `Features/<Name>` — one screen's worth of feature framework. Features never import each other.
@@ -151,14 +152,14 @@ Features/<Name>/
   Sources/
     <Name>View.swift
     <Name>ViewModel.swift
-    <Name>Dependencies.swift   # only when the feature has real dependencies
+    <Name>Dependencies.swift   # the router and every other collaborator
   Testing/
     <Name>ViewModelMock.swift
   Tests/
     <Name>Snapshots.swift
 ```
 
-- `@MainActor public protocol <Name>ViewModeling: Observable`.
+- `@MainActor public protocol <Name>ViewModeling: Navigating` (see Navigation).
 - Concrete view models use `@Observable`, inherit `BaseViewModel`, and are `internal` unless a public
   surface is required.
 - Views are generic over the protocol: `struct FeatureView<ViewModel: FeatureViewModeling>: View`.
@@ -168,19 +169,74 @@ Features/<Name>/
 - UseCase entry points are always `execute(...)`.
 
 Scaffold a new feature with `./scripts/new_feature.sh FeatureName` — it copies the isolated
-`scripts/templates/Feature` template — then run `tuist generate`.
+`scripts/templates/Feature` template, adds the feature to `Project.swift` and the app's dependencies in
+name order, and adds its first localization key — then run `tuist generate`.
 
 ## Views
 
 - **A screen view's `init` takes the view model and nothing else.** No closure parameters
   (`onSelect:`, `onCreate:`) — navigation and actions are view-model methods, even when the body is
   still a `// TODO`. A closure in an init is a sign logic leaked into the view.
-- Follow the existing tab-indented Swift style and `// MARK: -` organization.
+- **A view file carries no `// MARK:`.** Member order is the organization. View models, use cases,
+  repositories, and services keep their `// MARK: -` sections.
+- **Member order in a view is fixed**, and `body` is the divider:
+
+  ```text
+  typealias Texts
+  @State / @Environment / stored properties
+  non-View computed vars          // bindings, flags, derived values
+  non-View funcs
+  init
+  body
+  View vars                       // content, list, emptyState …
+  View funcs                      // row(_:), card(item:) …
+  ```
+
+  Vars before funcs applies above `body` and below it, separately.
+- **One feature module, one view file.** A subview is a `private var` or `private func` in the screen
+  view, not a second file. A component leaves the feature only by moving to `TemplateUI`, and only when
+  it no longer knows the domain: it takes primitives (a `String`, a `Double`, a `Bool`), never one of
+  the feature's models. Reuse count is not the test — a domain-free component belongs in `TemplateUI`
+  on its first use, a domain-aware one never does.
+- A button that calls a no-argument method may pass it straight through — `action: viewModel.save`.
+  Reach for a trailing closure when the call needs arguments: `Button { viewModel.delete(item) }`.
+- **A presented screen is not a pushed screen.** A sheet dismisses through
+  `ToolbarItem(placement: .cancellationAction)` with `L10n.General.cancel` calling `dismissSheet()`,
+  never through a button the view invents and places itself.
+- `#Preview` blocks — and files that exist only for previews — are wrapped in `#if DEBUG`.
+- Follow the existing tab-indented Swift style.
 - Keep comments concise — explain non-obvious decisions, not the obvious.
+
+## Navigation
+
+- `AppRouter` (`TemplateCore/Sources/Navigation/`) holds navigation state: the pushed `path`, one
+  `sheet`, and one `notice`. `AppDependency.router` is the one shared instance, injected into a
+  feature's `*Dependencies` like any other collaborator.
+- A screen is named by an `AppRoute` case, **not** by the module that draws it. `ContentView` is the
+  only place that maps a route to a view, pushed or presented alike. Feature modules therefore never
+  depend on each other.
+- **A `*ViewModeling` protocol inherits `Navigating`**, whose `router` requirement the concrete view
+  model satisfies with `var router: AppRouter { dependencies.router }`, and a mock with a router of its
+  own (`let router = AppRouter()`). View models then navigate through the `Navigating` extension —
+  `navigateTo(_:)`, `navigateBack(_:)`, `presentSheet(_:)`, `dismissSheet(notice:)` — never through
+  `dependencies.router.…` at the call site.
+- `dismissSheet(notice:)` closes a modal and leaves behind an `AppNotice` — a confirmation the root
+  shows as a toast once the modal is off screen. `TemplateCore` sits below the design system, so the
+  notice carries a message, not a `ToastItem`.
+- The router is only as wide as the app navigates. Add an `AppRoute` case when a screen actually pushes
+  or presents it, and a router method when a screen needs one; don't grow either speculatively. No
+  cases is the starting state: `ContentView`'s switch then needs an `@unknown default`, which goes with
+  the first case, and every function taking a route warns "will never be executed" until that case
+  exists.
 
 ## Localization
 
-Route user-facing host-app text through `L10n` rather than inline string literals.
+- User-facing text goes through `L10n`, never an inline string literal.
+- Keys are two levels: `<screen>.<element>`, e.g. `settings.deleteTitle`. **Do not nest a third level**
+  (`settings.delete.title`) — Tuist synthesizes it into `L10n.Settings.Delete.title`, which is noise.
+- Each view declares `typealias Texts = L10n.<Screen>` and then uses `Texts.deleteTitle`. The namespace
+  exists only once the screen has a key, so `new_feature.sh` adds `<feature>.title` up front.
+- English only, keys sorted alphabetically in `Localizable.strings`.
 
 ## Feature flags
 

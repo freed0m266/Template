@@ -36,7 +36,8 @@ stručným komentářem. Aktivní feature flagy zobraz, jen pokud to jde bez gen
 ### 3. Routy
 
 `AppRoute` dostane cases pro obě obrazovky, `ContentView` je mapuje; na kořenové obrazovce vstup do Nastavení
-(ozubené kolo v toolbaru).
+(ozubené kolo v toolbaru). S prvním casem smaž `@unknown default` v `ContentView` — tím zmizí i varování „will
+never be executed", která prázdný `AppRoute` dává.
 
 ### 4. Testy a texty
 

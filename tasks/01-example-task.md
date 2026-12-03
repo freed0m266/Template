@@ -27,7 +27,7 @@ Vyjmenuj konkrétní testy. Unit (Core-style) nebo snapshot (UI-style). Co se as
 
 ### 3. Lokalizace
 
-Pokud feature vkládá uživatelsky-viditelné texty: přidej klíče do `TemplateResources/Resources/en.lproj/Localizable.strings` ve formátu `<feature>.<section>.<key>`. Texty se používají přes typed `L10n.<Feature>.<section>.<key>` (Tuist generuje strukturu automaticky).
+Pokud feature vkládá uživatelsky-viditelné texty: přidej klíče do `TemplateResources/Resources/en.lproj/Localizable.strings` ve formátu `<screen>.<element>` — dvě úrovně, nikdy třetí, anglicky, abecedně. View si deklaruje `typealias Texts = L10n.<Screen>` a texty používá jako `Texts.<element>` (Tuist generuje `L10n` automaticky).
 
 ## Mimo scope
 
