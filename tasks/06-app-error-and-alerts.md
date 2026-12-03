@@ -1,6 +1,6 @@
 # 06 — AppError a chyby jako alerty
 
-**Status:** Todo
+**Status:** Done — 2026-12-03
 
 **Priorita:** Template update · **Úsilí:** S · **Dopad:** High
 

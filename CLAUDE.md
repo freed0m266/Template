@@ -60,10 +60,10 @@ Never trust a directory listing written in prose — including in `README.md`. R
 
 - `Template` — `@main`, `AppDelegate` (logger setup), top-level views. The only place a route maps to
   a view.
-- `TemplateCore` — `AppDependency`, navigation (`AppRouter`, `AppRoute`), `BaseViewModel`, `Logger`,
-  Foundation extensions, `NetworkService`. Anything two features would otherwise duplicate.
-- `TemplateUI` — the design system, the toast included. A component that knows no domain belongs here
-  from its first use, never in a feature (see Views).
+- `TemplateCore` — `AppDependency`, navigation (`AppRouter`, `AppRoute`), `BaseViewModel`, `AppError`,
+  `Logger`, Foundation extensions, `NetworkService`. Anything two features would otherwise duplicate.
+- `TemplateUI` — the design system, the toast and the error alert included. A component that knows no
+  domain belongs here from its first use, never in a feature (see Views).
 - `TemplateResources` — `Localizable.strings` and the generated `L10n` alias.
 - `TemplateTesting` — `AssertSnapshot` and other test helpers.
 - `Features/<Name>` — one screen's worth of feature framework. Features never import each other.
@@ -229,6 +229,22 @@ name order, and adds its first localization key — then run `tuist generate`.
   the first case, and every function taking a route warns "will never be executed" until that case
   exists.
 
+## Errors
+
+- **One error enum: `AppError`.** Never add a presentation-level error type per repository, use case,
+  or feature. Layers keep their own precise error types and conform them to `UserFacingError`.
+- `UserFacingError.userMessage` returning `nil` means "this is a defect, not a message" — it becomes
+  `.unexpected`, which shows a generic sentence in PROD and appends the concrete description in TEST
+  via the `#if TEST` compilation condition, so a daily TEST build stays diagnosable without a debugger.
+- `BaseViewModel.showError(_:)` is the only conversion point: it logs the raw error and sets `error`. A
+  view model catches with `showError(error)`. A `*ViewModeling` protocol declares
+  `var error: AppError? { get set }`, and its mock carries the same property.
+- **Errors are alerts, never bespoke views.** Present with `.error($viewModel.error)`. Do not build an
+  error screen, an error state, or an inline error component.
+- **A confirmation is an `alert`, never a `confirmationDialog`** — including one raised from a
+  `.swipeActions` row, where an action sheet sliding up from the bottom edge reads as unrelated to the
+  row that opened it.
+
 ## Localization
 
 - User-facing text goes through `L10n`, never an inline string literal.
@@ -274,6 +290,9 @@ name order, and adds its first localization key — then run `tuist generate`.
   counts up never runs, and a `UIView` animation never advances. Components animate off that TemplateUI
   environment switch, which `AssertSnapshot` turns off for the whole tree — a screen view cannot be asked to
   thread an `animation: false` down to a ring buried three levels inside it.
+- **A presented alert or sheet is not in the view's hierarchy**, so a plain snapshot leaves it out. Pass
+  `drawsPresentations: true` (`.screen` only): `AssertSnapshot` then draws the whole key window once the
+  presentation is up.
 - **Appearances belong to the helper.** The app follows the system's appearance, so every view gets a light
   and a dark reference. A snapshot never sets `.preferredColorScheme` (`inPreview()` sets none unless
   asked): in the key window it reaches the app's window and leaks into the next test.
