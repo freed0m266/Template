@@ -38,6 +38,8 @@ public extension Icon {
 	static var checkmarkCircleFill: Icon = "checkmark.circle.fill"
 	/// circle
 	static var circle: Icon = "circle"
+	/// gearshape
+	static var gearshape: Icon = "gearshape"
 	/// xmark.circle.fill
 	static var xmarkCircleFill: Icon = "xmark.circle.fill"
 }

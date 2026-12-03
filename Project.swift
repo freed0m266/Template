@@ -1,7 +1,10 @@
 import ProjectDescription
 import ProjectDescriptionHelpers
 
-let features: [Feature] = []
+let features: [Feature] = [
+	debugMenu,
+	settingsHub
+]
 let appTargets: [Target] = features.flatMap(\.allTargets)
 
 let setup = AppSetup.current

@@ -7,3 +7,11 @@
 "general.ok" = "OK";
 "general.title" = "Template";
 "general.yes" = "Yes";
+"settings.contactSupport" = "Contact Support";
+"settings.legalHeader" = "Legal";
+"settings.privacyPolicy" = "Privacy Policy";
+"settings.supportEmailSubject" = "%@ Support";
+"settings.supportHeader" = "Support";
+"settings.termsOfUse" = "Terms of Use";
+"settings.title" = "Settings";
+"settings.version" = "Version";

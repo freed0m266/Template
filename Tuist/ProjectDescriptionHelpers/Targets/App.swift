@@ -18,6 +18,9 @@ public let app: Target = .target(
 	bundleId: setup.bundleID,
 	infoPlist: .extendingDefault(with: [
 		"CFBundleDisplayName": .string(setup.appName),
+		// The build's active flags, for the debug menu to list (`DebugMenuViewModel.featureFlagsKey`): a compilation
+		// condition cannot be enumerated at runtime. For display only — code gates on the condition itself.
+		"FeatureFlags": .array(setup.activeFeatureFlags.map { .string($0.compilationCondition) }),
 		// Export compliance: only the encryption built into iOS (HTTPS, Data Protection). With the key in the binary
 		// App Store Connect stops asking for every build; fastlane/asc-config/encryption.yaml says the same.
 		"ITSAppUsesNonExemptEncryption": false,
@@ -39,8 +42,10 @@ public let app: Target = .target(
 	dependencies: [
 		.target(analytics),
 		.target(core),
+		.target(debugMenu),
 		.target(design),
-		.target(resources)
+		.target(resources),
+		.target(settingsHub)
 	],
 	settings: .settings(
 		base: [

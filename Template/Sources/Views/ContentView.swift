@@ -6,6 +6,10 @@
 //  Copyright © 2026 Freedom Martin, s.r.o. All rights reserved.
 //
 
+#if DEBUG
+import DebugMenu
+#endif
+import SettingsHub
 import SwiftUI
 import TemplateCore
 import TemplateResources
@@ -33,6 +37,19 @@ struct ContentView: View {
 	var body: some View {
 		NavigationStack(path: $router.path) {
 			Text(L10n.General.title)
+				.toolbar {
+					ToolbarItem(placement: .topBarTrailing) {
+						Button {
+							router.navigateTo(.settings)
+						} label: {
+							Label {
+								Text(L10n.Settings.title)
+							} icon: {
+								Icon.gearshape
+							}
+						}
+					}
+				}
 				.navigationDestination(for: AppRoute.self, destination: destination)
 		}
 		.softTopScrollEdge()
@@ -61,11 +78,12 @@ struct ContentView: View {
 	@ViewBuilder
 	private func destination(_ route: AppRoute) -> some View {
 		switch route {
-		// Swift refuses a switch with no case, and `AppRoute` starts with none. `@unknown default` compiles without
-		// one and still warns about a route left unmapped; delete it once `AppRoute` has a case, so an unmapped
-		// route is an error rather than a warning and an empty screen.
-		@unknown default:
-			EmptyView()
+		case .settings:
+			SettingsView(viewModel: settingsVM())
+		#if DEBUG
+		case .debugMenu:
+			DebugMenuView(viewModel: debugMenuVM())
+		#endif
 		}
 	}
 }

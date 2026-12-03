@@ -12,10 +12,15 @@ import Foundation
 /// destination without importing the feature that draws it; the app target is the one place that maps a route to a
 /// view.
 ///
-/// A case arrives with the first screen that is actually pushed or presented, never ahead of it — no cases is the
-/// starting state.
+/// A case arrives with the first screen that is actually pushed or presented, never ahead of it.
 public enum AppRoute: Hashable, Identifiable, Sendable {
-	/// The route itself, as `AnyHashable` rather than `Self`: a getter returning `Self` does not compile while the enum
-	/// has no cases.
-	public var id: AnyHashable { self }
+	/// Support, the legal links, and the app's version.
+	case settings
+	#if DEBUG
+	/// What this build is and how it was generated. Conditional, so a release build has no route to a screen it does
+	/// not contain — which also keeps the app's route-to-view mapping exhaustive in both builds.
+	case debugMenu
+	#endif
+
+	public var id: Self { self }
 }
