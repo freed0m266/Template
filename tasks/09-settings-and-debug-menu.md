@@ -1,6 +1,6 @@
 # 09 — Nastavení a debug menu
 
-**Status:** Todo
+**Status:** Done — 2026-12-03
 
 **Priorita:** Template update · **Úsilí:** M · **Dopad:** Medium
 
