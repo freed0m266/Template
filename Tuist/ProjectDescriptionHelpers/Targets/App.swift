@@ -21,6 +21,7 @@ public let app: Target = .target(
 		// Export compliance: only the encryption built into iOS (HTTPS, Data Protection). With the key in the binary
 		// App Store Connect stops asking for every build; fastlane/asc-config/encryption.yaml says the same.
 		"ITSAppUsesNonExemptEncryption": false,
+		"TelemetryDeckAppID": .string(setup.telemetryDeckAppID),
 		"UILaunchScreen": [
 			"UIColorName": "BackgroundColor",
 		],
@@ -36,6 +37,7 @@ public let app: Target = .target(
 		.setVersions
 	],
 	dependencies: [
+		.target(analytics),
 		.target(core),
 		.target(design),
 		.target(resources)

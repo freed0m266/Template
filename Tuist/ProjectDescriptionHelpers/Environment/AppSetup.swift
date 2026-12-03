@@ -50,6 +50,20 @@ public struct AppSetup: Sendable {
 		}
 	}
 
+	/// TelemetryDeck app the build reports to, written into the app's Info.plist (`TelemetryDeckAppID`). An empty ID
+	/// means the SDK never starts and nothing leaves the device. **TEST stays empty for good**, so the developer's own
+	/// use never reaches the dashboard. Production stays empty until the app has a TelemetryDeck app of its own; its
+	/// App ID then goes here. Not a secret — every signal carries it in the clear. See
+	/// [docs/analytics.md](../../../docs/analytics.md).
+	public var telemetryDeckAppID: String {
+		switch environment {
+		case .testing:
+			""
+		case .production:
+			""
+		}
+	}
+
 	/// The one place that decides which feature flags a build carries. TEST gets every flag, so unfinished work
 	/// stays in daily use; production gets only what is ready to ship.
 	public var activeFeatureFlags: [FeatureFlag] {

@@ -30,6 +30,8 @@ let project = Project(
 	),
 	targets: [
 		app,
+		analytics,
+		analyticsTests,
 		core,
 		coreTests,
 		design,

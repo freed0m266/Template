@@ -18,6 +18,7 @@ disabled_rules:
   - trailing_whitespace
 
 included:
+  - Analytics
   - Template
   - TemplateCore
   - TemplateUI
