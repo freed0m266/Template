@@ -11,6 +11,7 @@ import TemplateCore
 
 @MainActor
 public protocol __FEATURE__ViewModeling: Navigating {
+	var error: AppError? { get set }
 }
 
 @MainActor

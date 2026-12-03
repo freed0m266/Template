@@ -21,6 +21,7 @@ public struct __FEATURE__View<ViewModel: __FEATURE__ViewModeling>: View {
 
 	public var body: some View {
 		Text(Texts.title)
+			.error($viewModel.error)
 	}
 }
 
